@@ -203,9 +203,6 @@ app.patch('/create-donation/confirm/:id', async (req, res) => {
 
 
 
-
-
-
 // Update donation request status: only allowed transitions
 app.put('/requests/:id/status', verifyToken, async (req, res) => {
   const { id } = req.params;
@@ -238,7 +235,7 @@ app.get('/donation-requests', verifyToken,  async (req, res) => {
     const status = req.query.status;
     const query = { requesterEmail: email };
     if (status && ['pending', 'inprogress', 'done', 'canceled'].includes(status)) {
-      query.donationStatus = status;
+      query.status = status;
     }
     const requests = await donationRequestCollection.find(query).sort({ _id: -1 }).toArray();
     console.log(requests);
