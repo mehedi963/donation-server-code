@@ -48,7 +48,7 @@ async function run() {
   const donationRequestCollection = db.collection('donationRequests')
   const userCollection = db.collection('users')
   const blogCollection = db.collection('blogs');
-  const contactCollection = db.collection('blogs');
+  const contactCollection = db.collection('contacts');
    
 
   try {
@@ -540,6 +540,9 @@ app.post('/blogs', async (req, res) => {
 app.patch('/blogs/:id/status', verifyToken, async (req, res) => {
   const id = req.params.id;
   const { status } = req.body;
+  if (req.user.role !== 'admin') {
+    return res.status(403).send({ message: 'Forbidden: Only admin can publish' });
+  }
   const result = await blogCollection.updateOne(
     { _id: new ObjectId(id) },
     { $set: { status } }
@@ -550,6 +553,9 @@ app.patch('/blogs/:id/status', verifyToken, async (req, res) => {
 // DELETE blog (admin only)
 app.delete('/blogs/:id', async (req, res) => {
   const id = req.params.id;
+  if (req.user.role !== 'admin') {
+    return res.status(403).send({ message: 'Forbidden: Only admin can delete blogs' });
+  }
   const result = await blogCollection.deleteOne({ _id: new ObjectId(id) });
   res.send(result);
 });
