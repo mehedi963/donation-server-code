@@ -18,6 +18,8 @@ app.use(cors(corsOptions))
 app.use(express.json())
 app.use(cookieParser())
 
+
+
 const verifyToken = async (req, res, next) => {
   const token = req.cookies?.token
 
@@ -69,10 +71,6 @@ async function run() {
     }
 
 
-
-
-
-
     // Generate jwt token
     app.post('/jwt', async (req, res) => {
       const email = req.body
@@ -109,14 +107,13 @@ async function run() {
       userData.status = 'active'
       userData.created_at = new Date().toISOString()
       userData.last_loggedIn = new Date().toISOString()
-      console.log(userData);
       const query = {
         email : userData?.email
       }
       const alreadyExists = await userCollection.findOne(query)
 
       if(!!alreadyExists){
-        console.log('updating user data.......!');
+        
         const result = await userCollection.updateOne({query}, {
           $set : {
             name: userData.name,
@@ -133,10 +130,18 @@ async function run() {
       )
       return res.send(result)
       }
-       console.log('creating user data.......!');
+       
       const result = await userCollection.insertOne(userData)
       res.send(result);
     }) 
+
+    //get user roles
+    app.get('/users/role/:email', async(req,res)=>{
+      const email = req.params.email
+      const result = await userCollection.findOne({email})
+      if(!result) return res.status(404).send({message : 'User Not Found'})
+      res.send({role : result?.role})
+    })
 
     //Get User By Email
     app.get('/user/:email', async (req, res) => {
@@ -185,7 +190,7 @@ app.get('/requests/recent', verifyToken,  async (req, res) => {
 app.post('/create-donation-request', async (req, res) => {
   try {
     const request = req.body;
-    console.log(request);
+    
     
     const user = await userCollection.findOne({ email: request.requesterEmail });
     if (!user || user.status === 'blocked') {
@@ -196,7 +201,6 @@ app.post('/create-donation-request', async (req, res) => {
     request.status = 'pending';
 
     const result = await donationRequestCollection.insertOne(request);
-    console.log(result);
     res.send(result);
   } catch (err) {
     console.error('Error creating donation request:', err);
@@ -209,7 +213,6 @@ app.get('/create-donation-request',  async (req, res) => {
   try {
     const { status } = req.query;
     const result = await donationRequestCollection.find({status : "pending"}).toArray();
-    console.log(result);
     res.send(result);
   } catch (error) {
     res.status(500).send({ error: 'Failed to fetch donation requests' });
@@ -289,7 +292,6 @@ app.get('/donation-requests', verifyToken,  async (req, res) => {
       query.status = status;
     }
     const requests = await donationRequestCollection.find(query).sort({ _id: -1 }).toArray();
-    console.log(requests);
     res.send(requests);
   } catch (err) {
     res.status(500).send({ message: 'Failed to fetch donation requests' });
@@ -405,10 +407,8 @@ app.patch('/users/:id/role', verifyToken, async (req, res) => {
  //get user by their role
   app.get('/users/role/:email', verifyToken,  async(req,res)=>{
   const email = req.params.email
-  console.log(email);
   const filter = {email : email}
   const result = await userCollection.findOne(filter)
-  console.log(result);
   if(!result) return res.status(404).send({message: 'User Not Found'})
   res.send({role : result?.role})
   })
@@ -418,7 +418,6 @@ app.get('/dashboard-stats', verifyToken, async (req, res) => {
   try {
     const totalUsers = await userCollection.countDocuments({ role: 'donor' });
     const totalDonationRequests = await donationRequestCollection.estimatedDocumentCount();
-    console.log(totalUsers, totalDonationRequests);
     res.send({
       totalUsers,
       totalDonationRequests
@@ -660,10 +659,10 @@ app.get('/blog/:id', async (req, res) => {
 
 
     // Send a ping to confirm a successful connection
-    await client.db('admin').command({ ping: 1 })
-    console.log(
-      'Pinged your deployment. You successfully connected to MongoDB!'
-    )
+    // await client.db('admin').command({ ping: 1 })
+    // console.log(
+    //   'Pinged your deployment. You successfully connected to MongoDB!'
+    // )
   } finally {
     // Ensures that the client will close when you finish/error
   }
