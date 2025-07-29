@@ -52,6 +52,27 @@ async function run() {
    
 
   try {
+
+    //verify Admin
+    const verifyAdmin = async(req,res,next)=>{
+      const email = req?.user?.email
+      const user = await userCollection.findOne({email})
+      if(!user || user?.role !== 'admin') return res.status(403).send({message: 'Admin only action', role: user?.role})
+      next()
+    }
+    //verify Volunteer
+    const verifyVolunteer = async(req,res,next)=>{
+      const email = req?.user?.email
+      const user = await userCollection.findOne({email})
+      if(!user || user?.role !== 'volunteer') return res.status(403).send({message: 'Volunteer only action', role: user?.role})
+      next()
+    }
+
+
+
+
+
+
     // Generate jwt token
     app.post('/jwt', async (req, res) => {
       const email = req.body
@@ -143,7 +164,7 @@ app.patch('/user/:email', async (req, res) => {
 //Donor plane
 
 // Get max 3 recent donation requests for logged-in donor
-app.get('/requests/recent', verifyToken, async (req, res) => {
+app.get('/requests/recent', verifyToken,  async (req, res) => {
   try {
     const email = req.user.email; // coming from JWT token
     const requests = await donationRequestCollection
@@ -322,10 +343,8 @@ app.delete('/donation-requests/:id', verifyToken, async (req, res) => {
 
 //Admin plane
 
-
-
  //1. GET all user
-app.get('/users', async (req, res) => {
+app.get('/users', verifyToken, verifyAdmin, async (req, res) => {
   try {
     const status = req.query.status || 'all';
     let query = {};
@@ -341,7 +360,7 @@ app.get('/users', async (req, res) => {
 });
 
   //user status
-  app.patch('/users/:id/status', async (req, res) => {
+  app.patch('/users/:id/status', verifyToken, async (req, res) => {
   try {
     const id = req.params.id;
     const { status } = req.body;
@@ -362,7 +381,7 @@ app.get('/users', async (req, res) => {
 
 
 //user role status
-app.patch('/users/:id/role', async (req, res) => {
+app.patch('/users/:id/role', verifyToken, async (req, res) => {
   try {
     const id = req.params.id;
     const { role } = req.body;
@@ -384,7 +403,7 @@ app.patch('/users/:id/role', async (req, res) => {
 
 
  //get user by their role
-  app.get('/users/role/:email', async(req,res)=>{
+  app.get('/users/role/:email', verifyToken,  async(req,res)=>{
   const email = req.params.email
   console.log(email);
   const filter = {email : email}
@@ -395,7 +414,7 @@ app.patch('/users/:id/role', async (req, res) => {
   })
 
 //static page user
-app.get('/dashboard-stats',  async (req, res) => {
+app.get('/dashboard-stats', verifyToken, async (req, res) => {
   try {
     const totalUsers = await userCollection.countDocuments({ role: 'donor' });
     const totalDonationRequests = await donationRequestCollection.estimatedDocumentCount();
@@ -482,6 +501,8 @@ app.get('/search-donors', async (req, res) => {
       return res.status(400).send({ message: 'Missing required query parameters' });
     }
 
+    
+
     // Convert district ID to number if it's stored as number in DB
     const districtId = parseInt(district);
 
@@ -539,10 +560,8 @@ app.post('/contact', async (req, res) => {
 
 
 
-
-
   // GET all blogs
-app.get('/blogs', async (req, res) => {
+app.get('/blogs', verifyToken, async (req, res) => {
   const status = req.query.status || 'all';
   const filter = status === 'all' ? {} : { status };
   const result = await blogCollection.find(filter).sort({ createdAt: -1 }).toArray();
@@ -550,7 +569,7 @@ app.get('/blogs', async (req, res) => {
 });
 
 // POST create new blog
-app.post('/blogs', async (req, res) => {
+app.post('/blogs', verifyToken, async (req, res) => {
   const blog = {
     title: req.body.title,
     thumbnail: req.body.thumbnail,
@@ -564,7 +583,7 @@ app.post('/blogs', async (req, res) => {
 });
 
 // PATCH update status (admin only)
-app.patch('/blogs/:id/status', verifyToken, async (req, res) => {
+app.patch('/blogs/:id/status', verifyToken, verifyAdmin, async (req, res) => {
   const id = req.params.id;
   const { status } = req.body;
   if (req.user.role !== 'admin') {
@@ -578,7 +597,7 @@ app.patch('/blogs/:id/status', verifyToken, async (req, res) => {
 });
 
 // DELETE blog (admin only)
-app.delete('/blogs/:id', async (req, res) => {
+app.delete('/blogs/:id', verifyToken,  verifyAdmin, async (req, res) => {
   const id = req.params.id;
   if (req.user.role !== 'admin') {
     return res.status(403).send({ message: 'Forbidden: Only admin can delete blogs' });
