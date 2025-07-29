@@ -81,7 +81,7 @@ async function run() {
       }
     })
 
-   //save or update a user info in db
+   //create signUp user save or update a user info in db
     app.post('/user', async(req,res)=>{
       const userData = req.body
       userData.role = 'donor'
@@ -98,8 +98,16 @@ async function run() {
         console.log('updating user data.......!');
         const result = await userCollection.updateOne({query}, {
           $set : {
+            name: userData.name,
+          image: userData.image,
+          bloodGroup: userData.bloodGroup,
+          district: userData.district,
+          upazila: userData.upazila,
             last_loggedIn : new Date().toISOString()
-          }
+          },
+          $setOnInsert: {
+          created_at: new Date().toISOString(),
+        },
         }
       )
       return res.send(result)
@@ -108,6 +116,28 @@ async function run() {
       const result = await userCollection.insertOne(userData)
       res.send(result);
     }) 
+
+    //Get User By Email
+    app.get('/user/:email', async (req, res) => {
+  const email = req.params.email
+  const result = await userCollection.findOne({ email })
+  res.send(result)
+})
+
+
+    // ✅ PATCH update profile (name, image, bloodGroup, district, upazila)
+app.patch('/user/:email', async (req, res) => {
+  const email = req.params.email;
+  const updates = req.body;
+
+  const result = await userCollection.updateOne(
+    { email },
+    { $set: updates }
+  );
+
+  res.send(result);
+});
+
     
 // --- ROUTES ---
 //Donor plane
