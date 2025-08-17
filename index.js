@@ -675,7 +675,9 @@ async function run() {
     
 
    //Status 
-  
+  app.get('/stats', async(req,res)=>{
+    
+  })
 
 
 
