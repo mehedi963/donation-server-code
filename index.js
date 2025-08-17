@@ -677,7 +677,8 @@ async function run() {
    //Status 
   app.get('/stats', async(req,res)=>{
      const donorCount = await userCollection.countDocuments({ role: "donor" });
-    console.log(donorCount);
+     const districtCount = 64;
+    console.log(donorCount,districtCount);
   })
 
 
