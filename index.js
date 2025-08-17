@@ -675,13 +675,21 @@ async function run() {
     
 
    //Status 
-  app.get('/stats', async(req,res)=>{
-     const donorCount = await userCollection.countDocuments({ role: "donor" });
-     const districtCount = 64;
-     const bloodGroups = 8;
-    console.log(donorCount,districtCount,bloodGroups);
-    res.send({donorCount,districtCount,bloodGroups})
-  })
+  app.get("/stats", async (req, res) => {
+  try {
+    const donorCount = await userCollection.countDocuments({ role: "donor" });
+    const districtCount = 64; 
+    const bloodGroups = 8;
+
+    res.json({
+      donors: donorCount,
+      districts: districtCount,
+      bloodGroups,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
 
 
 
