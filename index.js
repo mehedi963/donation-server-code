@@ -9,7 +9,7 @@ const port = process.env.PORT || 3000
 const app = express()
 // middleware
 const corsOptions = {
-  origin: ['http://localhost:5173', 'http://localhost:5174'],
+  origin: ['http://localhost:5173', 'http://localhost:5174',],
   credentials: true,
   optionSuccessStatus: 200,
 }
@@ -138,7 +138,9 @@ async function run() {
     //get user roles
     app.get('/users/role/:email', async (req, res) => {
       const email = req.params.email
+      console.log("Email", email);
       const result = await userCollection.findOne({ email })
+      console.log(result);
       if (!result) return res.status(404).send({ message: 'User Not Found' })
       res.send({ role: result?.role })
     })
