@@ -208,6 +208,13 @@ async function run() {
       }
     });
 
+    //Get all Donation request
+    app.get('/all-create-donation-request', async(req,res)=>{
+      const result = await donationRequestCollection.find().toArray()
+      console.log(result);
+      res.send(result)
+    })
+
     // filter by status
     app.get('/create-donation-request', async (req, res) => {
       try {
@@ -344,6 +351,16 @@ async function run() {
 
 
     //Admin plane
+    app.post('/users', async (req, res) => {
+  const user = req.body
+  const existingUser = await userCollection.findOne({ email: user.email })
+  if (existingUser) return res.send({ message: 'User already exists' })
+
+  user.role = 'user' // default role
+  const result = await userCollection.insertOne(user)
+  res.send(result)
+})
+
 
     //1. GET all user
     app.get('/users', verifyToken, verifyAdmin, async (req, res) => {
