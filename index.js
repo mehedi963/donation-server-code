@@ -508,47 +508,45 @@ async function run() {
 
 
     //Search Donor
-    app.get('/search-donors', async (req, res) => {
-      try {
-        const { bloodGroup, district, upazila } = req.query;
+   // /search-donors endpoint
+app.get('/search-donors', async (req, res) => {
+  try {
+    const { bloodGroup, districtId, upazilaName } = req.query;
 
-        // Check if all required fields are present
-        if (!bloodGroup || !district || !upazila) {
-          return res.status(400).send({ message: 'Missing required query parameters' });
-        }
+    if (!bloodGroup || !districtId || !upazilaName) {
+      return res.status(400).json({ message: 'Please provide all search fields' });
+    }
 
+    const districtNumber = parseInt(districtId);
 
+    const donors = await userCollection
+      .find({
+        role: 'donor',
+        status: 'active',
+        bloodGroup: bloodGroup,
+        district: districtNumber,
+        upazila: upazilaName,
+      })
+      .project({ password: 0 })
+      .toArray();
 
-        // Convert district ID to number if it's stored as number in DB
-        const districtId = parseInt(district);
+    // Read district JSON
+    const districtsPath = path.join(__dirname, 'data', 'districts.json');
+    const districtsData = JSON.parse(fs.readFileSync(districtsPath, 'utf-8'));
+    const matchedDistrict = districtsData.find((d) => d.id === districtNumber);
+    const districtName = matchedDistrict?.name || '';
 
-        // Find donors with matching blood group, district ID, and upazila
-        const donors = await userCollection.find({
-          role: 'donor',
-          status: 'active',
-          bloodGroup: bloodGroup,
-          district: districtId,
-          upazila: upazila
-        }).project({ password: 0 }).toArray();
+    const enrichedDonors = donors.map((donor) => ({
+      ...donor,
+      districtName,
+    }));
 
-        // Read district name from JSON to return readable location
-        const districtsPath = path.join(__dirname, 'data', 'districts.json'); // adjust path if needed
-        const districtsData = JSON.parse(fs.readFileSync(districtsPath, 'utf-8'));
-        const matchedDistrict = districtsData.find(d => d.id === districtId);
-        const districtName = matchedDistrict?.name || '';
-
-        // Add readable district name to response
-        const enrichedDonors = donors.map(donor => ({
-          ...donor,
-          districtName
-        }));
-
-        res.send(enrichedDonors);
-      } catch (error) {
-        console.error('Error in /search-donors:', error);
-        res.status(500).send({ message: 'Internal Server Error' });
-      }
-    });
+    res.json(enrichedDonors);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Internal Server Error' });
+  }
+});
 
     //Contact
     app.post('/contact', async (req, res) => {
