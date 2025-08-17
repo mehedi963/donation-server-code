@@ -680,6 +680,7 @@ async function run() {
      const districtCount = 64;
      const bloodGroups = 8;
     console.log(donorCount,districtCount,bloodGroups);
+    res.send({donorCount,districtCount,bloodGroups})
   })
 
 
